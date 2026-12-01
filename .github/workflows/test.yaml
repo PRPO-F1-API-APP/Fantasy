@@ -1,0 +1,30 @@
+name: Testi
+
+on:
+  push:
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+jobs:
+  testi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+
+      - name: Zaženi teste
+        run: mvn -B verify
+
+      - name: Objavi rezultate testov
+        if: always()
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        with:
+          files: "**/target/surefire-reports/*.xml"
