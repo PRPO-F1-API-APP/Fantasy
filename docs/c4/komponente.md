@@ -34,7 +34,7 @@ flowchart TB
 | REST viri | delujejo |
 | `FantasyService` | deluje, vendar je še v `fantasy-api` in podatke hrani v pomnilniku |
 | Repozitoriji | še ne obstajajo; pripravljena je entiteta `IgralecEntiteta` |
-| Liquibase | še ni dodan |
-| Baza | pripravljena v [docker-compose.yml](../../deployment/docker-compose.yml), storitev je še ne uporablja |
+| Liquibase | deluje; ob zagonu ustvari tabele `igralec`, `napoved` in `rezultat_dirke` |
+| Baza | pripravljena v [docker-compose.yml](../../deployment/docker-compose.yml), tabele obstajajo, `FantasyService` pa jih še ne uporablja |
 
 Razlogi za tako zgradbo so v [ADR-002](../adr/002-delitev-na-module.md), [ADR-003](../adr/003-postgresql-in-liquibase.md) in [ADR-004](../adr/004-panache-repozitoriji.md).

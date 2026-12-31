@@ -4,7 +4,7 @@ Mikrostoritev za fantasy ligo Formule 1. Igralci pred dirko napovedo prve tri di
 
 Je del aplikacije [F1](https://github.com/PRPO-F1-API-APP), projekta pri predmetu Postopki razvoja programske opreme (PRPO), UL FRI, 2026/27.
 
-> **Stanje:** REST API deluje, podatki pa so še v pomnilniku in se ob ponovnem zagonu izgubijo. Prehod na PostgreSQL je v teku.
+> **Stanje:** REST API deluje, podatki pa so še v pomnilniku in se ob ponovnem zagonu izgubijo. Tabele v PostgreSQL ob zagonu že ustvari Liquibase, storitev pa jih še ne uporablja.
 
 ## Lastništvo
 
@@ -21,9 +21,9 @@ docker compose -f deployment/docker-compose.yml up -d   # PostgreSQL na localhos
 ./mvnw quarkus:dev                                      # razvojni način
 ```
 
-API je na voljo na `http://localhost:8080/api/v1`. Dokler so podatki v pomnilniku, se storitev zažene tudi brez baze, le z opozorilom v dnevniku.
+API je na voljo na `http://localhost:8080/api/v1`. Baza mora teči že pred zagonom, ker Liquibase takrat ustvari oziroma posodobi tabele.
 
-Pakiranje in zagon brez razvojnega načina:
+Pakiranje in zagon brez razvojnega načina (tudi tu mora baza teči):
 
 ```bash
 ./mvnw package
@@ -35,6 +35,8 @@ java -jar fantasy-api/target/quarkus-app/quarkus-run.jar
 ```bash
 ./mvnw verify
 ```
+
+Za teste mora teči Docker: Quarkus v njem sam zažene začasno bazo PostgreSQL, zato baze iz `docker-compose.yml` ne potrebujejo in je ne spreminjajo.
 
 Teste (JUnit, Mockito, REST Assured) ob vsakem pushu in PR-ju požene tudi GitHub Actions.
 
@@ -78,11 +80,13 @@ Za vsako dirko lahko odda eno napoved, in to le, dokler rezultat še ni vnesen.
 
 | Modul | Vsebina |
 |---|---|
-| `fantasy-persistance` | entitete JPA in dostop do baze |
+| `fantasy-persistance` | entitete JPA, dostop do baze in shema (Liquibase) |
 | `fantasy-services` | poslovna logika (za zdaj prazen, logika je še v `fantasy-api`) |
 | `fantasy-api` | REST API in pogodba OpenAPI |
 
 Vmesniki in modeli API-ja se ob gradnji ustvarijo iz `openapi.yaml`. Generirane kode ne spreminjaj; popravi pogodbo in znova zaženi gradnjo.
+
+Shemo baze določajo datoteke v [db/changelog](fantasy-persistance/src/main/resources/db/changelog). Že združenih sprememb ne popravljaj; dodaj nov `changeSet`.
 
 ## Dokumentacija
 

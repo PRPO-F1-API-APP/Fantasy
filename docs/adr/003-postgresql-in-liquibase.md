@@ -1,6 +1,6 @@
 # ADR-003: PostgreSQL in Liquibase
 
-- **Status:** sprejeto, Liquibase še ni dodan
+- **Status:** sprejeto, shema je izvedena, storitev baze še ne uporablja
 - **Datum:** 31. 12. 2026
 
 ## Kontekst
