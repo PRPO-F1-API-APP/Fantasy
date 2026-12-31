@@ -1,0 +1,23 @@
+name: fantasy
+
+services:
+  postgres:
+    image: postgres:19-alpine
+    container_name: fantasy-postgres
+    environment:
+      POSTGRES_DB: fantasy
+      POSTGRES_USER: fantasy
+      POSTGRES_PASSWORD: fantasy
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # od PostgreSQL 18 je podatkovna mapa podmapa te poti (ne več .../data)
+      - fantasy-podatki:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fantasy -d fantasy"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  fantasy-podatki:
