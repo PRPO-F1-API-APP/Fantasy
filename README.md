@@ -1,66 +1,95 @@
 # Fantasy
 
-This project uses Quarkus, the Supersonic Subatomic Java Framework.
+Mikrostoritev za fantasy ligo Formule 1. Igralci pred dirko napovedo prve tri dirkače, po dirki pa storitev napovedi oceni in točke prišteje na sezonsko lestvico.
 
-If you want to learn more about Quarkus, please visit its website: <https://quarkus.io/>.
+Je del aplikacije [F1](https://github.com/PRPO-F1-API-APP), projekta pri predmetu Postopki razvoja programske opreme (PRPO), UL FRI, 2026/27.
 
-## Running the application in dev mode
+> **Stanje:** REST API deluje, podatki pa so še v pomnilniku in se ob ponovnem zagonu izgubijo. Prehod na PostgreSQL je v teku.
 
-You can run your application in dev mode that enables live coding using:
+## Lastništvo
 
-```shell script
-./mvnw quarkus:dev
+Za Fantasy skrbi Mark Sitar ([@Sitko75](https://github.com/Sitko75)).
+
+Fantasy je lastnik podatkov o igralcih lige, napovedih, točkah in lestvici. Podatki o dirkah in dirkačih pripadajo [Agregatorju](https://github.com/PRPO-F1-API-APP/Agregator), ki po dirki sporoči prve tri (povezava še ni izvedena).
+
+## Zagon
+
+Potrebuješ Javo 25 in Docker. Maven je vključen kot Maven Wrapper; v ukazni vrstici Windows namesto `./mvnw` uporabi `mvnw.cmd`.
+
+```bash
+docker compose -f deployment/docker-compose.yml up -d   # PostgreSQL na localhost:5432
+./mvnw quarkus:dev                                      # razvojni način
 ```
 
-> **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at <http://localhost:8080/q/dev/>.
+API je na voljo na `http://localhost:8080/api/v1`. Dokler so podatki v pomnilniku, se storitev zažene tudi brez baze, le z opozorilom v dnevniku.
 
-## Packaging and running the application
+Pakiranje in zagon brez razvojnega načina:
 
-The application can be packaged using:
-
-```shell script
+```bash
 ./mvnw package
+java -jar fantasy-api/target/quarkus-app/quarkus-run.jar
 ```
 
-It produces the `quarkus-run.jar` file in the `target/quarkus-app/` directory.
-Be aware that it’s not an _über-jar_ as the dependencies are copied into the `target/quarkus-app/lib/` directory.
+## Testi
 
-The application is now runnable using `java -jar target/quarkus-app/quarkus-run.jar`.
-
-If you want to build an _über-jar_, execute the following command:
-
-```shell script
-./mvnw package -Dquarkus.package.jar.type=uber-jar
+```bash
+./mvnw verify
 ```
 
-The application, packaged as an _über-jar_, is now runnable using `java -jar target/*-runner.jar`.
+Teste (JUnit, Mockito, REST Assured) ob vsakem pushu in PR-ju požene tudi GitHub Actions.
 
-## Creating a native executable
+## API
 
-You can create a native executable using:
+Poti so relativne na `/api/v1`. Celotna pogodba je v [openapi.yaml](fantasy-api/src/main/resources/META-INF/openapi.yaml).
 
-```shell script
-./mvnw package -Dnative
+| Metoda | Pot | Opis |
+|---|---|---|
+| GET | `/igralci` | vsi igralci |
+| POST | `/igralci` | ustvari igralca |
+| GET | `/igralci/{igralecId}` | en igralec |
+| GET | `/dirke/{dirkaId}/napovedi` | vse napovedi za dirko |
+| POST | `/dirke/{dirkaId}/napovedi` | odda napoved prvih treh |
+| POST | `/dirke/{dirkaId}/rezultat` | vnese rezultat in preračuna točke (namenjeno Agregatorju) |
+| GET | `/lestvica` | sezonska lestvica |
+
+Primer napovedi za igralca z ID 1:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/dirke/brazil-2026/napovedi \
+  -H "Content-Type: application/json" \
+  -d '{"igralecId": 1, "p1": "VER", "p2": "NOR", "p3": "LEC", "dvojnoMesto": "P1"}'
 ```
 
-Or, if you don't have GraalVM installed, you can run the native executable build in a container using:
+## Točkovanje
 
-```shell script
-./mvnw package -Dnative -Dquarkus.native.container-build=true
-```
+| Napovedani dirkač | Točke |
+|---|---|
+| na pravem mestu | 10 |
+| med prvimi tremi, a na drugem mestu | 5 |
+| ni med prvimi tremi | 0 |
 
-You can then execute your native executable with: `./target/Fantasy-1.0.0-SNAPSHOT-runner`
+Igralec lahko z `dvojnoMesto` izbere eno mesto, na katerem se točke podvojijo. Največ je torej 40 točk na dirko.
 
-If you want to learn more about building native executables, please consult <https://quarkus.io/guides/maven-tooling>.
+Primer: pri napovedi VER, NOR, LEC s podvojenim P1 in rezultatu VER, LEC, HAM dobi igralec 20 + 0 + 5 = 25 točk.
 
-## Related Guides
+Za vsako dirko lahko odda eno napoved, in to le, dokler rezultat še ni vnesen.
 
-- REST ([guide](https://quarkus.io/guides/rest)): Build RESTful web services and APIs using Jakarta REST (formerly JAX-RS)
+## Zgradba
 
-## Provided Code
+| Modul | Vsebina |
+|---|---|
+| `fantasy-persistance` | entitete JPA in dostop do baze |
+| `fantasy-services` | poslovna logika (za zdaj prazen, logika je še v `fantasy-api`) |
+| `fantasy-api` | REST API in pogodba OpenAPI |
 
-### REST
+Vmesniki in modeli API-ja se ob gradnji ustvarijo iz `openapi.yaml`. Generirane kode ne spreminjaj; popravi pogodbo in znova zaženi gradnjo.
 
-Easily start your REST Web Services
+## Dokumentacija
 
-[Related guide section...](https://quarkus.io/guides/getting-started-reactive#reactive-jax-rs-resources)
+- [ADR-001: najprej pogodba OpenAPI](docs/adr/001-openapi-najprej.md)
+- [ADR-002: delitev na module](docs/adr/002-delitev-na-module.md)
+- [ADR-003: PostgreSQL in Liquibase](docs/adr/003-postgresql-in-liquibase.md)
+- [ADR-004: repozitoriji Panache](docs/adr/004-panache-repozitoriji.md)
+- [C4: kontekst](docs/c4/kontekst.md)
+- [C4: komponente](docs/c4/komponente.md)
+- [Pogodba OpenAPI](fantasy-api/src/main/resources/META-INF/openapi.yaml)
