@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="001-igralec" author="mark">
+        <createTable tableName="igralec">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="pk_igralec"/>
+            </column>
+            <column name="uporabnisko_ime" type="VARCHAR(50)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uq_igralec_uporabnisko_ime"/>
+            </column>
+            <column name="ime" type="VARCHAR(100)"/>
+            <column name="priimek" type="VARCHAR(100)"/>
+            <column name="skupne_tocke" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ustvarjen" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="002-rezultat-dirke" author="mark">
+        <createTable tableName="rezultat_dirke">
+            <column name="dirka_id" type="VARCHAR(50)">
+                <constraints primaryKey="true" primaryKeyName="pk_rezultat_dirke"/>
+            </column>
+            <column name="p1" type="VARCHAR(3)"><constraints nullable="false"/></column>
+            <column name="p2" type="VARCHAR(3)"><constraints nullable="false"/></column>
+            <column name="p3" type="VARCHAR(3)"><constraints nullable="false"/></column>
+            <column name="vnesen" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <sql>ALTER TABLE rezultat_dirke ADD CONSTRAINT ck_rezultat_razlicni
+             CHECK (p1 &lt;&gt; p2 AND p1 &lt;&gt; p3 AND p2 &lt;&gt; p3)</sql>
+    </changeSet>
+
+    <changeSet id="003-napoved" author="mark">
+        <createTable tableName="napoved">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="pk_napoved"/>
+            </column>
+            <column name="igralec_id" type="BIGINT">
+                <constraints nullable="false" foreignKeyName="fk_napoved_igralec" references="igralec(id)"/>
+            </column>
+            <column name="dirka_id" type="VARCHAR(50)"><constraints nullable="false"/></column>
+            <column name="p1" type="VARCHAR(3)"><constraints nullable="false"/></column>
+            <column name="p2" type="VARCHAR(3)"><constraints nullable="false"/></column>
+            <column name="p3" type="VARCHAR(3)"><constraints nullable="false"/></column>
+            <column name="dvojno_mesto" type="VARCHAR(2)"/>
+            <column name="tocke" type="INT"/>
+        </createTable>
+        <addUniqueConstraint tableName="napoved" columnNames="igralec_id, dirka_id"
+                             constraintName="uq_napoved_igralec_dirka"/>
+        <sql>ALTER TABLE napoved ADD CONSTRAINT ck_napoved_razlicni
+             CHECK (p1 &lt;&gt; p2 AND p1 &lt;&gt; p3 AND p2 &lt;&gt; p3)</sql>
+        <sql>ALTER TABLE napoved ADD CONSTRAINT ck_napoved_dvojno_mesto
+             CHECK (dvojno_mesto IN ('P1', 'P2', 'P3'))</sql>
+    </changeSet>
+</databaseChangeLog>
